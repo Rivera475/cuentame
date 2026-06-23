@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuéntame</title>
+<style>
+  :root{
+    --night:#0B1326;
+    --night-deep:#070B16;
+    --gold:#E8B86D;
+    --gold-soft:#caa15f7e;
+    --bone:#F2EDE4;
+    --violet:#5B4B8A;
+    --amber:#D98E73;
+    --line-dim: rgba(242,237,228,0.28);
+    --line-mid: rgba(242,237,228,0.55);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+
+  body{
+    background: radial-gradient(120% 100% at 50% -10%, var(--violet) 0%, var(--night) 45%, var(--night-deep) 100%);
+    min-height:100vh;
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    color: var(--bone);
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  #stars{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+  }
+
+  .wrap{
+    position:relative;
+    z-index:2;
+    max-width:720px;
+    margin:0 auto;
+    padding: 6vh 24px 8vh;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .eyebrow{
+    font-family: Georgia, serif;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    font-size:11px;
+    color: var(--gold-soft);
+    margin-bottom: 10px;
+  }
+
+  h1{
+    font-family: 'Iowan Old Style', Georgia, serif;
+    font-weight:400;
+    font-style:italic;
+    font-size: clamp(36px, 7vw, 56px);
+    letter-spacing: 0.01em;
+    margin: 0 0 6px;
+    color: var(--bone);
+    text-shadow: 0 0 30px rgba(232,184,109,0.25);
+  }
+
+  .subtitle{
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 13px;
+    letter-spacing:0.05em;
+    color: var(--line-mid);
+    margin-bottom: 40px;
+  }
+
+  /* Player */
+  .player{
+    width:100%;
+    max-width: 480px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    margin-bottom: 56px;
+  }
+
+  .playbtn{
+    flex-shrink:0;
+    width:56px;
+    height:56px;
+    border-radius:50%;
+    border: 1px solid var(--gold-soft);
+    background: linear-gradient(160deg, rgba(232,184,109,0.14), rgba(232,184,109,0.03));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    position:relative;
+  }
+  .playbtn:hover{
+    transform: scale(1.05);
+    box-shadow: 0 0 24px rgba(232,184,109,0.35);
+  }
+  .playbtn:focus-visible{
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+  .playbtn svg{ width:18px; height:18px; fill:var(--gold); }
+
+  .progress-area{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .bar{
+    position:relative;
+    height:3px;
+    background: rgba(242,237,228,0.14);
+    border-radius:2px;
+    cursor:pointer;
+  }
+  .bar-fill{
+    position:absolute;
+    left:0; top:0; bottom:0;
+    width:0%;
+    background: linear-gradient(90deg, var(--amber), var(--gold));
+    border-radius:2px;
+  }
+  .bar-dot{
+    position:absolute;
+    top:50%;
+    width:9px; height:9px;
+    border-radius:50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px rgba(232,184,109,0.7);
+    transform: translate(-50%,-50%);
+    left:0%;
+  }
+
+  .time-row{
+    display:flex;
+    justify-content:space-between;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 11px;
+    letter-spacing:0.04em;
+    color: var(--line-mid);
+  }
+
+  /* Lyrics */
+  .lyrics-stage{
+    width:100%;
+    height: 46vh;
+    min-height:300px;
+    position:relative;
+    overflow:hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%);
+  }
+
+  .lyrics-track{
+    position:absolute;
+    left:0; right:0;
+    top:50%;
+    transform: translateY(-50%);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .lyric-line{
+    font-size: clamp(17px, 3.4vw, 23px);
+    line-height:1.5;
+    text-align:center;
+    color: var(--line-dim);
+    padding: 9px 12px;
+    transition: color 0.5s ease, transform 0.5s ease, opacity 0.5s ease;
+    transform: scale(0.92);
+    opacity:0.55;
+    max-width: 560px;
+  }
+
+  .lyric-line.section-tag{
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size:11px;
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    color: var(--gold-soft);
+    opacity:0.5;
+    padding: 4px 12px 14px;
+  }
+
+  .lyric-line.active{
+    color: var(--gold);
+    font-style:italic;
+    transform: scale(1);
+    opacity:1;
+    text-shadow: 0 0 22px rgba(232,184,109,0.3);
+  }
+
+  .lyric-line.near{
+    color: var(--line-mid);
+    opacity:0.8;
+    transform: scale(0.97);
+  }
+
+  footer{
+    margin-top: 40px;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 11px;
+    letter-spacing:0.08em;
+    color: rgba(242,237,228,0.3);
+    text-align:center;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .lyrics-track, .lyric-line{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="wrap">
+  <div class="eyebrow">Una canción para ti</div>
+  <h1>Cuéntame</h1>
+  <div class="subtitle">letra al compás</div>
+
+  <div class="player">
+    <button class="playbtn" id="playBtn" aria-label="Reproducir">
+      <svg id="iconPlay" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <svg id="iconPause" viewBox="0 0 24 24" style="display:none;"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+    </button>
+    <div class="progress-area">
+      <div class="bar" id="bar">
+        <div class="bar-fill" id="barFill"></div>
+        <div class="bar-dot" id="barDot"></div>
+      </div>
+      <div class="time-row">
+        <span id="curTime">0:00</span>
+        <span id="durTime">3:37</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="lyrics-stage" id="stage">
+    <div class="lyrics-track" id="track"></div>
+  </div>
+
+  <footer>cuéntame · letra y música originales</footer>
+</div>
+
+<audio id="audio" src="cuentame.mp3" preload="auto"></audio>
+
+<script>
+// ---------- Lyrics data (line, start time in seconds) ----------
+const lyrics = [
+  {t: 0,    tag: "Intro"},
+  {t: 14,   tag: "Estrofa"},
+  {t: 16,   text: "Cuéntame cómo te va,"},
+  {t: 20,   text: "si aún recuerdas nuestro lugar"},
+  {t: 24,   text: "un caminito tan hermoso"},
+  {t: 28,   text: "por el siempre solíamos caminar"},
+  {t: 33,   text: "Cuéntale a tu corazón"},
+  {t: 37,   text: "quien recorre tus latidos soy yo"},
+  {t: 41,   text: "quiero ser quien te acompañe"},
+  {t: 45,   text: "desde la luna hasta el altar"},
+  {t: 50,   text: "Yo cuidaré tu corazón"},
+  {t: 54,   text: "cuéntame cómo me amas mi amor"},
+  {t: 58,   text: "yo quiero ser quien te acompañe"},
+  {t: 62,   text: "desde la luna hasta el altar"},
+  {t: 68,   tag: "Estribillo"},
+  {t: 70,   text: "Cuéntame cómo te va"},
+  {t: 74,   text: "si aún recuerdas nuestro lugar"},
+  {t: 78,   text: "un caminito tan hermoso"},
+  {t: 82,   text: "por el que siempre solíamos caminar"},
+  {t: 88,   tag: "Estrofa"},
+  {t: 90,   text: "Cuéntale a tu corazón"},
+  {t: 94,   text: "late y late como un tambor"},
+  {t: 98,   text: "cada escalera que recorrimos"},
+  {t: 102,  text: "recuerda siempre eso mi amor"},
+  {t: 107,  text: "Yo cuidaré tu corazón"},
+  {t: 111,  text: "incluso cuando ya no puedas recordar"},
+  {t: 115,  text: "porque amar es un regalo"},
+  {t: 119,  text: "y quiero darte todo mi amor"},
+  {t: 125,  tag: "Estribillo"},
+  {t: 127,  text: "Cuéntame, cómo te va"},
+  {t: 131,  text: "si aún recuerdas nuestro lugar"},
+  {t: 135,  text: "un caminito de subida"},
+  {t: 139,  text: "donde tú siempre solías de mí escapar"},
+  {t: 145,  text: "Recuerda, siempre mi corazón"},
+  {t: 149,  text: "te tiene presente en cada momento"},
+  {t: 153,  text: "cuento contigo para siempre"},
+  {t: 157,  text: "y siempre, siempre, te voy a amar"},
+  {t: 163,  text: "cada raíz de tu corazón"},
+  {t: 167,  text: "brilla tan fuerte como una constelación"},
+  {t: 172,  text: "cada estrella te la dedico,"},
+  {t: 177,  text: "porque esa es nuestra forma de amar"},
+];
+
+// ---------- Build DOM ----------
+const track = document.getElementById('track');
+lyrics.forEach((l, i) => {
+  const div = document.createElement('div');
+  div.className = 'lyric-line' + (l.tag ? ' section-tag' : '');
+  div.textContent = l.tag ? l.tag : l.text;
+  div.dataset.index = i;
+  track.appendChild(div);
+});
+const lineEls = Array.from(track.children);
+
+// padding so first/last lines can center
+const stage = document.getElementById('stage');
+const padTop = document.createElement('div');
+const padBottom = document.createElement('div');
+padTop.style.height = '50%';
+padBottom.style.height = '50%';
+track.insertBefore(padTop, track.firstChild);
+track.appendChild(padBottom);
+
+// ---------- Audio + sync ----------
+const audio = document.getElementById('audio');
+const playBtn = document.getElementById('playBtn');
+const iconPlay = document.getElementById('iconPlay');
+const iconPause = document.getElementById('iconPause');
+const bar = document.getElementById('bar');
+const barFill = document.getElementById('barFill');
+const barDot = document.getElementById('barDot');
+const curTime = document.getElementById('curTime');
+const durTime = document.getElementById('durTime');
+
+function fmt(s){
+  if(!isFinite(s)) return '0:00';
+  const m = Math.floor(s/60);
+  const sec = Math.floor(s%60).toString().padStart(2,'0');
+  return `${m}:${sec}`;
+}
+
+audio.addEventListener('loadedmetadata', () => {
+  durTime.textContent = fmt(audio.duration);
+});
+
+playBtn.addEventListener('click', () => {
+  if(audio.paused){
+    audio.play();
+  } else {
+    audio.pause();
+  }
+});
+
+audio.addEventListener('play', () => {
+  iconPlay.style.display = 'none';
+  iconPause.style.display = 'block';
+  playBtn.setAttribute('aria-label','Pausar');
+});
+audio.addEventListener('pause', () => {
+  iconPlay.style.display = 'block';
+  iconPause.style.display = 'none';
+  playBtn.setAttribute('aria-label','Reproducir');
+});
+
+bar.addEventListener('click', (e) => {
+  const rect = bar.getBoundingClientRect();
+  const pct = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
+  if(isFinite(audio.duration)){
+    audio.currentTime = pct * audio.duration;
+  }
+});
+
+let lastActiveIndex = -1;
+
+function update(){
+  const t = audio.currentTime;
+  curTime.textContent = fmt(t);
+
+  if(isFinite(audio.duration) && audio.duration > 0){
+    const pct = (t / audio.duration) * 100;
+    barFill.style.width = pct + '%';
+    barDot.style.left = pct + '%';
+  }
+
+  // find active lyric line
+  let activeIndex = 0;
+  for(let i=0;i<lyrics.length;i++){
+    if(t >= lyrics[i].t) activeIndex = i;
+    else break;
+  }
+
+  if(activeIndex !== lastActiveIndex){
+    lineEls.forEach((el, i) => {
+      el.classList.remove('active','near');
+      if(i === activeIndex) el.classList.add('active');
+      else if(Math.abs(i - activeIndex) === 1) el.classList.add('near');
+    });
+
+    // scroll active line to center of stage
+    const activeEl = lineEls[activeIndex];
+    const stageHeight = stage.clientHeight;
+    const offset = activeEl.offsetTop + activeEl.offsetHeight/2 - stageHeight/2;
+    track.style.transform = `translateY(${-offset}px)`;
+
+    lastActiveIndex = activeIndex;
+  }
+
+  requestAnimationFrame(update);
+}
+requestAnimationFrame(update);
+
+// initialize first line position once layout is ready
+window.addEventListener('load', () => {
+  const activeEl = lineEls[0];
+  const stageHeight = stage.clientHeight;
+  const offset = activeEl.offsetTop + activeEl.offsetHeight/2 - stageHeight/2;
+  track.style.transform = `translateY(${-offset}px)`;
+  lineEls[0].classList.add('active');
+});
+
+// ---------- Starfield background ----------
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+let stars = [];
+
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const count = Math.floor((canvas.width * canvas.height) / 9000);
+  stars = Array.from({length: count}, () => ({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    r: Math.random()*1.3 + 0.2,
+    baseAlpha: Math.random()*0.5 + 0.15,
+    phase: Math.random()*Math.PI*2,
+    speed: Math.random()*0.015 + 0.005
+  }));
+}
+window.addEventListener('resize', resize);
+resize();
+
+function drawStars(time){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  stars.forEach(s => {
+    const tw = Math.sin(time*s.speed + s.phase)*0.35 + 0.65;
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(242,237,228,${s.baseAlpha*tw})`;
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+requestAnimationFrame(drawStars);
+</script>
+
+</body>
+</html>
